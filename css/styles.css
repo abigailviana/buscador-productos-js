@@ -76,3 +76,26 @@ button:disabled {
     font-size: 14px;
     margin: 8px 0;
 }
+
+
+
+#historial {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.btn-termino {
+    width: auto;
+    margin-top: 0;
+    padding: 8px 15px;
+    background-color: #e2eaf3;
+    color: #245c91;
+    border: 1px solid #c5d5e5;
+    border-radius: 20px;
+}
+
+.btn-termino:hover {
+    background-color: #c5d5e5;
+}

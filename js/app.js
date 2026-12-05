@@ -14,12 +14,14 @@ async function obtenerProductos(search, skip = 0) {
         return productos;
     } catch (error) {
         console.error(error);
+        throw error;
     }
 }
 
 
 const btnBuscar = document.getElementById('btnBuscar');
 const mensaje = document.getElementById('mensaje');
+let terms = [];
 
 function mostrarProductos(productos) {
     const contenedor = document.getElementById('productos');
@@ -71,9 +73,11 @@ function mostrarProductos(productos) {
 
 const cargarProductos = (search)=> {
     btnBuscar.disabled = true;
-    mensaje.innerHTML= `Buscando Productos....`;
+    mensaje.textContent= `Buscando Productos....`;
 
     document.getElementById('productos').textContent = '';
+
+    agregarTermino(search);
 
     obtenerProductos(search)
         .then((productos) => {
@@ -98,6 +102,40 @@ const validarBusqueda = (producto) => {
 
     return busqueda;
 };
+
+
+function agregarTermino(search) {
+    if (!terms.includes(search)) {
+        terms.unshift(search);
+
+        if (terms.length > 5) {
+            terms.pop();
+        }
+    }
+    mostrarTerminos();
+}
+
+
+function mostrarTerminos() {
+    const historial = document.getElementById('historial');
+    historial.textContent = '';
+
+    terms.forEach((term) => {
+        const boton = document.createElement('button');
+
+        boton.textContent = term;
+        boton.classList.add('btn-termino');
+
+        boton.addEventListener('click', () => {
+            document.getElementById('buscador').value = term;
+            cargarProductos(term);
+        });
+
+        historial.appendChild(boton);
+    });
+}
+
+
 
 btnBuscar.addEventListener('click', () => {
     try {
