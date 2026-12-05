@@ -1,17 +1,32 @@
 const API_URL = 'https://dummyjson.com/products/search';
+const LIMIT = 10;
 
 async function obtenerProductos(search, skip = 0) {
     try {
-        const limit = 10;
-        
-        const respuesta = await fetch(`${API_URL}/?q=${encodeURIComponent(search)}&limit=${limit}&skip=${skip}`);
+        const respuesta = await fetch(`${API_URL}?q=${encodeURIComponent(search)}&limit=${LIMIT}&skip=${skip}`);
 
         if (!respuesta.ok) {
             throw new Error('Error al consultar')
         }
 
-        const productos = await respuesta.json();
-        return productos;
+        const datos = await respuesta.json();
+        
+        // mapeo de productos solo con datos necesarios
+        const productos = datos.products.map((producto) => ({
+            id: producto.id,
+            title: producto.title,
+            category: producto.category,
+            price: producto.price,
+            stock: producto.stock,
+            image: producto.images?.[0] || './img/no-image.jpg'
+        }));
+
+        return {
+            products: productos,
+            total: datos.total,
+            skip: datos.skip,
+            limit: datos.limit
+        };
     } catch (error) {
         console.error(error);
         throw error;
@@ -21,7 +36,16 @@ async function obtenerProductos(search, skip = 0) {
 
 const btnBuscar = document.getElementById('btnBuscar');
 const mensaje = document.getElementById('mensaje');
+const btnAnterior = document.getElementById('btnAnterior');
+const btnSiguiente = document.getElementById('btnSiguiente');
+const paginaActual = document.getElementById('paginaActual');
+const buscador = document.getElementById('buscador');
+
 let terms = [];
+let cache = {};
+let busquedaActual = '';
+let skipActual = 0;
+let totalProductos = 0;
 
 function mostrarProductos(productos) {
     const contenedor = document.getElementById('productos');
@@ -38,12 +62,8 @@ function mostrarProductos(productos) {
         tarjeta.classList.add('tarjeta');
 
         const imagen = document.createElement('img');
-        imagen.src = producto.images && producto.images.length > 0
-            ? producto.images[0]
-            : './img/no-image.jpg';
-
+        imagen.src = producto.image;
         imagen.alt = producto.title;
-
 
         const id = document.createElement('p');
         id.textContent = `ID: ${producto.id}`;
@@ -71,7 +91,9 @@ function mostrarProductos(productos) {
     });
 }
 
-const cargarProductos = (search)=> {
+const cargarProductos = async (search, skip = 0)=> {
+    busquedaActual = search;
+    skipActual = skip;
     btnBuscar.disabled = true;
     mensaje.textContent= `Buscando Productos....`;
 
@@ -79,17 +101,41 @@ const cargarProductos = (search)=> {
 
     agregarTermino(search);
 
-    obtenerProductos(search)
-        .then((productos) => {
-            mostrarProductos(productos);
+    try {
+        let productos;
+
+        if (cache[search] && cache[search][skip]) {
+            console.log('Resultados obtenidos desde cache');
+            productos = cache[search][skip];
+        } else {
+            console.log('Consultando API...');
+            productos = await obtenerProductos(search, skip);
+
+            if (!cache[search]) {
+                cache[search] = {};
+            }
+            cache[search][skip] = productos;
+        }
+
+        mostrarProductos(productos);
+
+        if (productos.total === 0) {
+            mensaje.textContent = 'No se encontraron productos para esta búsqueda.';
+        } else {
             mensaje.textContent = `Se encontraron ${productos.total} productos.`;
-        })
-        .catch((error) => {
-            mensaje.textContent = 'Error: ' + error.message;
-        })
-        .finally(() => {
-            btnBuscar.disabled = false;
-        });
+        }
+
+        actualizarPaginacion(productos);
+
+    } catch (error) {
+        console.error('Error al cargar los productos:', error);
+
+        mensaje.textContent = 'No fue posible cargar los productos. Verifica tu conexión e inténtalo nuevamente.';
+
+        document.getElementById('productos').textContent = '';
+    } finally {
+        btnBuscar.disabled = false;
+    }
 };
 
 // Valida datos de entrada
@@ -135,7 +181,17 @@ function mostrarTerminos() {
     });
 }
 
+function actualizarPaginacion(productos) {
+    totalProductos = productos.total;
+    const totalPaginas = Math.ceil(totalProductos / LIMIT);
+    const pagina = Math.floor(skipActual / LIMIT) + 1;
 
+    paginaActual.textContent =
+        `Página ${pagina} de ${totalPaginas}`;
+
+    btnAnterior.disabled = skipActual === 0;
+    btnSiguiente.disabled = skipActual + LIMIT >= totalProductos;
+}
 
 btnBuscar.addEventListener('click', () => {
     try {
@@ -147,5 +203,25 @@ btnBuscar.addEventListener('click', () => {
         mensaje.textContent = "Error: " + error.message;
     } finally {
         console.log("Proceso de busqueda finalizado.");
+    }
+});
+
+btnSiguiente.addEventListener('click', () => {
+    if (skipActual + LIMIT < totalProductos) {
+        cargarProductos(busquedaActual, skipActual + LIMIT);
+    }
+});
+
+
+btnAnterior.addEventListener('click', () => {
+    if (skipActual > 0) {
+        cargarProductos(busquedaActual, skipActual - LIMIT);
+
+    }
+});
+
+buscador.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        btnBuscar.click();
     }
 });
