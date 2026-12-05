@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buscador de productos</title>
-    <script src="./js/app.js"></script>
     <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
@@ -18,51 +17,9 @@
         </button>
 
         <p id="mensaje"></p>
+
+        <div id="productos" class="productos"></div>
     </div>
-    <script>
-        const btnBuscar = document.getElementById('btnBuscar');
-        const mensaje = document.getElementById('mensaje');
-
-        const cargarProductos = (search)=> {
-            btnBuscar.disabled = true;
-            mensaje.innerHTML= `Buscando Productos....`;
-
-            obtenerProductos(search)
-                .then((productos) => {
-                    console.log(productos);
-                    mensaje.textContent = 'Búsqueda realizada correctamente.';
-                })
-                .catch((error) => {
-                    mensaje.textContent = 'Error: ' + error.message;
-                })
-                .finally(() => {
-                    btnBuscar.disabled = false;
-                });
-        };
-
-        const validarBusqueda = (producto) => {
-            const busqueda = producto.trim().toLowerCase();
-
-            if (busqueda === '') {
-                throw new Error("Debe ingresar el nombre del producto para buscar.");
-            }
-
-            return busqueda;
-        };
-
-        btnBuscar.addEventListener('click', () => {
-            try {
-                const producto_buscar = document.getElementById('buscador').value;
-
-                 const busqueda =validarBusqueda(producto_buscar);
-
-                cargarProductos(busqueda);
-            } catch (error) {
-                mensaje.textContent = "Error: " + error.message;
-            } finally {
-                console.log("Proceso de busqueda finalizado.");
-            }
-        });
-    </script>
+    <script src="./js/app.js"></script>
 </body>
 </html>
